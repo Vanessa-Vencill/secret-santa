@@ -1,0 +1,376 @@
+html, body {
+  height: 100%;
+}
+
+.container {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 0;
+}
+
+.tree-container {
+  flex: 1; /* Allow the tree-container to grow and take up available space */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%; /* Ensure it spans the full width */
+  padding: 32px 0; /* Add padding to prevent slots from being cut off */
+  margin: 0 auto;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: visible; /* Ensure vertical content is not clipped */
+}
+
+/* Base grid layout for all screen sizes */
+.slots-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0px, 50px)); /* Ensure slots fit dynamically */
+  grid-gap: 1px; /* Adjust gap between slots */
+  width: 100%; /* Match the width of the tree-container */
+  height: 100%;
+  padding: 5%; /* Remove extra padding */
+  margin: 2%; /* Remove margin */
+  box-sizing: border-box; /* Include padding and borders in width */
+  overflow: hidden; /* Prevent any overflow */
+}
+
+.slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+
+  /* fixed circular size so all orbs are identical */
+  width: 120px;
+  height: 120px;
+  min-width: 120px;
+  min-height: 120px;
+  max-width: 120px;
+  max-height: 120px;
+
+  border-radius: 50%;
+  overflow: visible;
+  font-weight: bold;
+  color: #fff;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.15);
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease, outline-color 160ms ease;
+  padding: 8px;
+  text-align: center;
+
+  /* Let the grid control the size */
+  width: 100%;
+  aspect-ratio: 1; /* Maintain square shape */
+  padding: 8px; /* Adjust padding */
+  font-size: 1rem; /* Default font size */
+}
+
+/* gold highlight on hover */
+.slot:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 18px rgba(0,0,0,0.25);
+  outline: 3px solid #b89a2b; /* gold highlight */
+  outline-offset: 6px;
+}
+
+/* keep the gold cap */
+.slot::before {
+  content: "";
+  position: absolute;
+  top: -14%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28%;
+  height: 10%;
+  background: #b89a2b; /* gold cap kept */
+  border-radius: 3px;
+  box-shadow: 0 2px 0 rgba(0,0,0,0.15);
+}
+
+/* loop connector remains */
+.slot::after {
+  content: "";
+  position: absolute;
+  top: -6%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 6%;
+  height: 6%;
+  border-radius: 50%;
+  background: transparent;
+  border: 2px solid rgba(0,0,0,0.08);
+}
+
+/* metallic alternation: odd = green, even = red */
+.slot:nth-child(odd) {
+  background: linear-gradient(180deg, #7fd19a 0%, #2f7a50 70%); /* metallic green */
+  box-shadow: 0 4px 0 rgba(0,0,0,0.25), inset 0 3px 8px rgba(255,255,255,0.06);
+}
+
+.slot:nth-child(even) {
+  background: linear-gradient(180deg, #ff9a9a 0%, #8b1e1e 70%); /* metallic red */
+  box-shadow: 0 4px 0 rgba(0,0,0,0.25), inset 0 3px 8px rgba(255,255,255,0.06);
+}
+
+/* Tooltip element inside each slot */
+.slot .tooltip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translate(-50%, 6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease, transform 140ms ease;
+  background: rgba(20,20,20,0.95);
+  color: #fff;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+  z-index: 20;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+}
+
+/* tooltip text comes from the data-tooltip attribute */
+.slot .tooltip::before {
+  content: attr(data-tooltip);
+}
+
+/* show tooltip on hover */
+.slot:hover .tooltip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* show tooltip when slot has been revealed so user sees the final text without needing to hover */
+.slot.revealed .tooltip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+
+/* center label/reveal text exactly in the orb */
+.slot {
+  position: relative; /* already set, ensures absolute children are centered */
+}
+
+/* replace previous .label/.secret rules with absolute-centering */
+.slot .label,
+.slot .secret {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 86%;
+  width: auto;
+  text-align: center;
+  pointer-events: none;
+  line-height: 1.05;
+  hyphens: auto;
+  margin: 0;
+  /* keep adaptive font sizing */
+  font-size: clamp(8px, 1.1rem, 8px);
+}
+
+/* hidden secret text by default; will be revealed after second click */
+.secret {
+  opacity: 0;
+  transition: opacity 180ms ease;
+  pointer-events: none;
+}
+
+/* when revealed, show secret text */
+.slot.revealed .secret {
+  opacity: 1;
+}
+
+/* small visual state when user has clicked once (warning state) */
+.slot.warned {
+  outline: 3px dashed rgba(184,154,43,0.85);
+}
+
+/* Pyramid placements (rows: 1, 2, 3, 4) */
+/* Top (row 1): single centered ornament */
+.slot:nth-child(1) {
+  grid-area: 1 / 4 / 2 / 5;
+}
+
+/* Row 2: two ornaments */
+.slot:nth-child(2) {
+  grid-area: 2 / 3 / 3 / 4;
+}
+
+.slot:nth-child(3) {
+  grid-area: 2 / 5 / 3 / 6;
+}
+
+/* Row 3: three ornaments */
+.slot:nth-child(4) {
+  grid-area: 3 / 2 / 4 / 3;
+}
+
+.slot:nth-child(5) {
+  grid-area: 3 / 4 / 4 / 5;
+}
+
+.slot:nth-child(6) {
+  grid-area: 3 / 6 / 4 / 7;
+}
+
+/* Row 4: four ornaments */
+.slot:nth-child(7) {
+  grid-area: 4 / 1 / 5 / 2;
+}
+
+.slot:nth-child(8) {
+  grid-area: 4 / 3 / 5 / 4;
+}
+
+.slot:nth-child(9) {
+  grid-area: 4 / 5 / 5 / 6;
+}
+
+.slot:nth-child(10) {
+  grid-area: 4 / 7 / 5 / 8;
+}
+
+/* optional utility to make text smaller for very long names (set by JS) */
+.slot.small-text .label,
+.slot.small-text .secret {
+  font-size: clamp(10px, 0.95rem, 13px);
+}
+
+/* Mobile / touch improvements */
+
+/* ensure touch-friendly interactions */
+.slot {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* make tooltips visible for touch states (warned/revealed) */
+.slot.warned .tooltip,
+.slot.revealed .tooltip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+
+/* make tooltip responsive on narrow viewports */
+.slot .tooltip {
+  max-width: min(86vw, 260px);
+  left: 50%;
+  bottom: calc(100% + 8px);
+  font-size: 13px;
+  padding: 8px 10px;
+  word-break: break-word;
+}
+
+/* reduce cap & loop sizes proportionally on small screens */
+@media (max-width: 600px) {
+  .slots-container {
+    width: 100%; /* Ensure it fits the screen width */
+    grid-template-columns: repeat(auto-fit, minmax(0px, 50px)); /* Dynamic columns */
+    grid-gap: 1px; /* Adjust gap between slots */
+    padding: 4vh 4vw;
+  }
+
+  .slot {
+    width: 100%; /* Let the grid control the size */
+    aspect-ratio: 1; /* Maintain square shape */
+    padding: 4px; /* Adjust padding */
+  }
+
+  .slot::before {
+    top: -10%; /* Adjust cap position */
+    width: 25%; /* Smaller cap size */
+    height: 8%;
+  }
+
+  .slot::after {
+    top: -5%; /* Adjust loop position */
+    width: 6%; /* Smaller loop size */
+    height: 6%;
+    border-width: 1.5px;
+  }
+
+  .slot .label,
+  .slot .secret {
+    font-size: clamp(7px, 2vw, 10px); /* Smaller font size */
+  }
+}
+
+/* Adjustments for very small screens (max-width: 375px) */
+@media (max-width: 375px) {
+  .slots-container {
+    grid-template-columns: repeat(auto-fit, minmax(0px, 50px)); /* Smaller dynamic columns */
+    grid-gap: 1px; /* Adjust gap between slots */
+    padding: 2vh 2vw;
+  }
+
+  .slot {
+    width: 100%; /* Let the grid control the size */
+    aspect-ratio: 1; /* Maintain square shape */
+    padding: 2px; /* Adjust padding */
+  }
+
+  .slot::before {
+    top: -8%; /* Adjust cap position */
+    width: 20%; /* Smaller cap size */
+    height: 6%;
+  }
+
+  .slot::after {
+    top: -4%; /* Adjust loop position */
+    width: 5%; /* Smaller loop size */
+    height: 5%;
+    border-width: 1px;
+  }
+
+  .slot .label,
+  .slot .secret {
+    font-size: clamp(6px, 1.5vw, 8px); /* Even smaller font size */
+  }
+}
+
+/* ensure keyboard-focus is visible (accessibility) */
+.slot:focus {
+  outline: 3px solid #b89a2b;
+  outline-offset: 6px;
+  transform: translateY(-3px);
+}
+
+/* if you want the tooltip to appear on focus as well */
+.slot:focus .tooltip { opacity: 1; transform: translate(-50%, 0); }
+
+/* Adjustments for larger screens (desktop) */
+@media (min-width: 1024px) {
+  .slots-container {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 200px)); /* Larger slots */
+    grid-gap: 12px; /* Increase gap for larger screens */
+  }
+
+  .slot {
+    padding: 12px; /* Add more padding for larger slots */
+    font-size: 1.2rem; /* Increase font size */
+  }
+}
+
+header {
+  text-align: center;
+  padding: 16px;
+  background-color: #f8f8f8;
+  width: 100%;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+footer {
+  text-align: center;
+  padding: 16px;
+  background-color: #f8f8f8;
+  width: 100%;
+  box-shadow: 0 -2px 4px rgba(0, 0, 0, 0.1);
+}
